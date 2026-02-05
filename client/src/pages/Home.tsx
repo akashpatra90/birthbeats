@@ -1,12 +1,16 @@
 import { useContractionHistory } from '@/hooks/useContractionHistory';
 import { useAudioAlerts } from '@/hooks/useAudioAlerts';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
+import { useSessionSharing } from '@/hooks/useSessionSharing';
 import { Timer } from '@/components/Timer';
 import { History } from '@/components/History';
 import { AdSpace } from '@/components/AdSpace';
+import { SessionSharing } from '@/components/SessionSharing';
+import { CumulativeStats } from '@/components/CumulativeStats';
 import { Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Design Philosophy: Warm Wellness
@@ -36,21 +40,229 @@ export default function Home() {
 
   const { theme, toggleTheme } = useTheme();
 
+  const {
+    currentSessionId,
+    cumulativeStats,
+    recordSession,
+    startNewSession,
+    getSessionById,
+    clearAllData,
+    isLoaded: statsLoaded,
+  } = useStatisticalDatabase();
+
+  const {
+    shareableSession,
+    createShareableLink,
+    getSessionIdFromToken,
+    copyToClipboard,
+    revokeShareLink,
+  } = useSessionSharing();
+
+  const [isSharedView, setIsSharedView] = useState(false);
+  const [sharedSessionId, setSharedSessionId] = useState<string | null>(null);
+  const [lastRecordedCount, setLastRecordedCount] = useState(0);
+
   const stats = getStats();
+
+  // Check for share token in URL on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shareToken = params.get('share');
+
+    if (shareToken) {
+      const sessionId = getSessionIdFromToken(shareToken);
+      if (sessionId) {
+        setSharedSessionId(sessionId);
+        setIsSharedView(true);
+        // Clean up URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  }, []);
 
   // Check alerts when a new contraction is added
   useEffect(() => {
     if (alertsLoaded && stats.lastContraction) {
       checkAlerts(contractions, stats.lastContraction);
     }
-  }, [contractions, alertsLoaded, stats.lastContraction, checkAlerts]);
+  }, [contractions, alertsLoaded, stats.lastContraction]);
+
+  // Record session to database when contractions change
+  useEffect(() => {
+    if (statsLoaded && contractions.length > 0 && contractions.length !== lastRecordedCount) {
+      recordSession(
+        contractions.map(c => ({
+          duration: c.duration,
+          timestamp: c.timestamp,
+        }))
+      );
+      setLastRecordedCount(contractions.length);
+    }
+  }, [contractions.length, statsLoaded]);
 
   const handleAddContraction = (duration: number) => {
     addContraction(duration);
-    // Alerts will be checked by the useEffect above
   };
 
-  if (!isLoaded || !alertsLoaded) {
+  const handleCreateShare = () => {
+    createShareableLink(currentSessionId);
+  };
+
+  const handleCopyLink = async (url: string) => {
+    return await copyToClipboard(url);
+  };
+
+  const handleRevokeShare = () => {
+    if (shareableSession) {
+      revokeShareLink(shareableSession.shareToken);
+    }
+  };
+
+  const handleNewSession = () => {
+    const newSessionId = startNewSession();
+    clearHistory();
+  };
+
+  const handleClearAllData = () => {
+    clearAllData();
+    clearHistory();
+  };
+
+  // Render shared view
+  if (isSharedView && sharedSessionId && cumulativeStats) {
+    const sharedSession = getSessionById(sharedSessionId);
+
+    if (!sharedSession) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+          <div className="text-center space-y-4">
+            <Heart className="w-12 h-12 mx-auto text-orange-500 opacity-50" />
+            <p className="text-gray-600 dark:text-gray-300">Session not found or expired</p>
+            <Button
+              onClick={() => {
+                setIsSharedView(false);
+                setSharedSessionId(null);
+              }}
+              className="bg-orange-500 hover:bg-orange-600 text-white"
+            >
+              Back to Timer
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-colors">
+        <header className="border-b-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm sticky top-0 z-10">
+          <div className="container py-6">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-3">
+                <Heart className="w-8 h-8 text-orange-500" />
+                <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
+                  Shared Session View
+                </h1>
+              </div>
+              <Button
+                onClick={() => {
+                  setIsSharedView(false);
+                  setSharedSessionId(null);
+                }}
+                variant="outline"
+                className="gap-2"
+              >
+                Close
+              </Button>
+            </div>
+            <p className="text-center text-sm text-gray-600 dark:text-gray-300">
+              Viewing shared contraction data
+            </p>
+          </div>
+        </header>
+
+        <main className="container py-8">
+          <div className="max-w-2xl mx-auto space-y-6">
+            {/* Session Info */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-orange-100/50 dark:border-slate-700/50 p-6">
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">
+                Session Data
+              </h2>
+
+              <div className="grid grid-cols-3 gap-3 mb-6">
+                <div className="bg-orange-50 dark:bg-slate-700 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                    {sharedSession.stats.total}
+                  </div>
+                  <div className="text-xs font-medium text-gray-600 dark:text-gray-300">
+                    Contractions
+                  </div>
+                </div>
+                <div className="bg-orange-50 dark:bg-slate-700 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                    {Math.floor(sharedSession.stats.averageDuration / 60)}m{' '}
+                    {Math.round(sharedSession.stats.averageDuration % 60)}s
+                  </div>
+                  <div className="text-xs font-medium text-gray-600 dark:text-gray-300">
+                    Average
+                  </div>
+                </div>
+                <div className="bg-orange-50 dark:bg-slate-700 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                    {sharedSession.stats.frequency.toFixed(1)}
+                  </div>
+                  <div className="text-xs font-medium text-gray-600 dark:text-gray-300">
+                    Per Hour
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                <p>
+                  <strong>Session ID:</strong> {sharedSession.sessionId}
+                </p>
+                <p>
+                  <strong>Created:</strong>{' '}
+                  {new Date(sharedSession.createdAt).toLocaleString()}
+                </p>
+                <p>
+                  <strong>Contractions Recorded:</strong> {sharedSession.contractions.length}
+                </p>
+              </div>
+            </div>
+
+            {/* Contraction List */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-orange-100/50 dark:border-slate-700/50 p-6">
+              <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">
+                Contraction Timeline
+              </h3>
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {sharedSession.contractions.map((c, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-700 rounded-lg"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white">
+                        #{sharedSession.contractions.length - idx}
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">
+                        {new Date(c.timestamp).toLocaleTimeString()}
+                      </p>
+                    </div>
+                    <p className="text-sm font-bold text-orange-600 dark:text-orange-400">
+                      {Math.floor(c.duration / 60)}m {Math.round(c.duration % 60)}s
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!isLoaded || !alertsLoaded || !statsLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
         <div className="text-center">
@@ -123,6 +335,21 @@ export default function Home() {
               />
             </div>
 
+            {/* Session Controls */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
+              <SessionSharing
+                shareableSession={shareableSession}
+                onCreateShare={handleCreateShare}
+                onCopyLink={handleCopyLink}
+                onRevokeShare={handleRevokeShare}
+              />
+              <CumulativeStats
+                stats={cumulativeStats}
+                onNewSession={handleNewSession}
+                onClearData={handleClearAllData}
+              />
+            </div>
+
             {/* Ad Space */}
             <div className="flex-shrink-0">
               <AdSpace />
@@ -142,6 +369,21 @@ export default function Home() {
               alertSettings={alertSettings}
               onAlertSettingsChange={updateAlertSettings}
               onPlayTestAlert={playAlert}
+            />
+          </div>
+
+          {/* Session Controls for mobile */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
+            <SessionSharing
+              shareableSession={shareableSession}
+              onCreateShare={handleCreateShare}
+              onCopyLink={handleCopyLink}
+              onRevokeShare={handleRevokeShare}
+            />
+            <CumulativeStats
+              stats={cumulativeStats}
+              onNewSession={handleNewSession}
+              onClearData={handleClearAllData}
             />
           </div>
 
