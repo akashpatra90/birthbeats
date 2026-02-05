@@ -1,8 +1,12 @@
 import { useContractionHistory } from '@/hooks/useContractionHistory';
+import { useAudioAlerts } from '@/hooks/useAudioAlerts';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Timer } from '@/components/Timer';
 import { History } from '@/components/History';
 import { AdSpace } from '@/components/AdSpace';
-import { Heart } from 'lucide-react';
+import { Heart, Moon, Sun } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useEffect } from 'react';
 
 /**
  * Design Philosophy: Warm Wellness
@@ -22,29 +26,73 @@ export default function Home() {
     isLoaded,
   } = useContractionHistory();
 
+  const {
+    settings: alertSettings,
+    updateSettings: updateAlertSettings,
+    playAlert,
+    checkAlerts,
+    isLoaded: alertsLoaded,
+  } = useAudioAlerts();
+
+  const { theme, toggleTheme } = useTheme();
+
   const stats = getStats();
 
-  if (!isLoaded) {
+  // Check alerts when a new contraction is added
+  useEffect(() => {
+    if (alertsLoaded && stats.lastContraction) {
+      checkAlerts(contractions, stats.lastContraction);
+    }
+  }, [contractions, alertsLoaded, stats.lastContraction, checkAlerts]);
+
+  const handleAddContraction = (duration: number) => {
+    addContraction(duration);
+    // Alerts will be checked by the useEffect above
+  };
+
+  if (!isLoaded || !alertsLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
         <div className="text-center">
           <Heart className="w-12 h-12 mx-auto mb-4 text-orange-500 animate-pulse" />
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600 dark:text-gray-300">Loading...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-colors">
       {/* Header */}
-      <header className="border-b-2 border-orange-100/50 bg-white/50 backdrop-blur-sm sticky top-0 z-10">
+      <header className="border-b-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm sticky top-0 z-10">
         <div className="container py-6">
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <Heart className="w-8 h-8 text-orange-500" />
-            <h1 className="text-3xl font-bold text-gray-800">Contraction Timer</h1>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3">
+              <Heart className="w-8 h-8 text-orange-500" />
+              <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
+                Contraction Timer
+              </h1>
+            </div>
+            <Button
+              onClick={toggleTheme}
+              variant="outline"
+              size="sm"
+              className="gap-2 border-2 border-orange-200 dark:border-slate-600 hover:bg-orange-50 dark:hover:bg-slate-700"
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon className="w-4 h-4" />
+                  Dark
+                </>
+              ) : (
+                <>
+                  <Sun className="w-4 h-4" />
+                  Light
+                </>
+              )}
+            </Button>
           </div>
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm text-gray-600 dark:text-gray-300">
             Track your contractions with ease • History saved locally on your device
           </p>
         </div>
@@ -56,7 +104,7 @@ export default function Home() {
           {/* Left: Timer (takes 2 columns on large screens) */}
           <div className="lg:col-span-2 flex flex-col items-center justify-center">
             <div className="w-full max-w-2xl">
-              <Timer onComplete={addContraction} />
+              <Timer onComplete={handleAddContraction} />
             </div>
           </div>
 
@@ -69,6 +117,9 @@ export default function Home() {
                 onRemove={removeContraction}
                 onClear={clearHistory}
                 stats={stats}
+                alertSettings={alertSettings}
+                onAlertSettingsChange={updateAlertSettings}
+                onPlayTestAlert={playAlert}
               />
             </div>
 
@@ -88,6 +139,9 @@ export default function Home() {
               onRemove={removeContraction}
               onClear={clearHistory}
               stats={stats}
+              alertSettings={alertSettings}
+              onAlertSettingsChange={updateAlertSettings}
+              onPlayTestAlert={playAlert}
             />
           </div>
 
@@ -99,8 +153,8 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t-2 border-orange-100/50 bg-white/50 backdrop-blur-sm mt-12">
-        <div className="container py-6 text-center text-sm text-gray-600">
+      <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12">
+        <div className="container py-6 text-center text-sm text-gray-600 dark:text-gray-300">
           <p>
             Built with care for expectant parents • All data stored locally on your device
           </p>
