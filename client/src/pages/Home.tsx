@@ -66,8 +66,8 @@ export default function Home() {
     generateRestoreQRCode,
   } = useSessionRestore();
 
-  const [restoreUrl, setRestoreUrl] = useState<string | null>(null);
-  const [restoreQRCode, setRestoreQRCode] = useState<string | null>(null);
+  const [restoreUrl, setRestoreUrl] = useState<string | undefined>(undefined);
+  const [restoreQRCode, setRestoreQRCode] = useState<string | undefined>(undefined);
   const [isSharedView, setIsSharedView] = useState(false);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(null);
   const [lastRecordedCount, setLastRecordedCount] = useState(0);
