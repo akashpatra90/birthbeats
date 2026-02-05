@@ -1,12 +1,14 @@
-import { useContractionHistory } from '@/hooks/useContractionHistory';
 import { useAudioAlerts } from '@/hooks/useAudioAlerts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
 import { useSessionSharing } from '@/hooks/useSessionSharing';
+import { useSessionRestore } from '@/hooks/useSessionRestore';
+import { useContractionHistory } from '@/hooks/useContractionHistory';
 import { Timer } from '@/components/Timer';
 import { History } from '@/components/History';
 import { AdSpace } from '@/components/AdSpace';
 import { SessionSharing } from '@/components/SessionSharing';
+import { SessionRestore } from '@/components/SessionRestore';
 import { CumulativeStats } from '@/components/CumulativeStats';
 import { Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -58,6 +60,14 @@ export default function Home() {
     revokeShareLink,
   } = useSessionSharing();
 
+  const {
+    createRestorableSession,
+    generateRestoreUrl,
+    generateRestoreQRCode,
+  } = useSessionRestore();
+
+  const [restoreUrl, setRestoreUrl] = useState<string | null>(null);
+  const [restoreQRCode, setRestoreQRCode] = useState<string | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(null);
   const [lastRecordedCount, setLastRecordedCount] = useState(0);
@@ -116,6 +126,20 @@ export default function Home() {
     if (shareableSession) {
       revokeShareLink(shareableSession.shareToken);
     }
+  };
+
+  const handleCreateRestore = () => {
+    if (cumulativeStats) {
+      const token = createRestorableSession(cumulativeStats);
+      const url = generateRestoreUrl(token);
+      const qrCode = generateRestoreQRCode(url);
+      setRestoreUrl(url);
+      setRestoreQRCode(qrCode);
+    }
+  };
+
+  const handleCopyRestoreLink = async (url: string) => {
+    return await copyToClipboard(url);
   };
 
   const handleNewSession = () => {
@@ -338,11 +362,15 @@ export default function Home() {
             {/* Session Controls */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
               <SessionSharing
-                shareableSession={shareableSession}
-                onCreateShare={handleCreateShare}
-                onCopyLink={handleCopyLink}
-                onRevokeShare={handleRevokeShare}
-              />
+        shareableSession={shareableSession}
+        onCreateShare={handleCreateShare}
+        onCopyLink={handleCopyLink}
+        onRevokeShare={handleRevokeShare}
+        restoreUrl={restoreUrl}
+        restoreQRCode={restoreQRCode}
+        onCreateRestore={handleCreateRestore}
+        onCopyRestoreLink={handleCopyRestoreLink}
+      />
               <CumulativeStats
                 stats={cumulativeStats}
                 onNewSession={handleNewSession}
@@ -392,7 +420,8 @@ export default function Home() {
             <AdSpace />
           </div>
         </div>
-      </main>
+      
+      <SessionRestore onRestoreComplete={() => window.location.reload()} /></main>
 
       {/* Footer */}
       <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12">
