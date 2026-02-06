@@ -1,5 +1,7 @@
 import { useAudioAlerts } from '@/hooks/useAudioAlerts';
 import { useTheme } from '@/contexts/ThemeContext';
+import { GoogleAdUnit } from '@/components/GoogleAdUnit';
+import { AD_PLACEMENTS } from '@/lib/googleAdsUtils';
 import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
 import { useSessionSharing } from '@/hooks/useSessionSharing';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
@@ -329,6 +331,19 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-colors">
+      {/* Header Ad */}
+      <div className="bg-white/50 dark:bg-slate-800/50 border-b border-orange-100/50 dark:border-slate-700/50">
+        <div className="container py-2 flex justify-center">
+          <GoogleAdUnit
+            slotId={AD_PLACEMENTS.HEADER_BANNER.slotId}
+            format="auto"
+            fullWidth={true}
+            placement="header-banner"
+            className="w-full"
+          />
+        </div>
+      </div>
+
       {/* Header */}
       <header className="border-b-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm sticky top-0 z-10">
         <div className="container py-6">
@@ -376,6 +391,15 @@ export default function Home() {
 
           {/* Right: History and Ads */}
           <div className="flex flex-col gap-6">
+            {/* Top Ad - Sidebar Square */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2 hidden lg:block">
+              <GoogleAdUnit
+                slotId={AD_PLACEMENTS.SIDEBAR_SQUARE.slotId}
+                format="auto"
+                fullWidth={true}
+                placement="sidebar-square"
+              />
+            </div>
             {/* Contraction Pattern Chart */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
               <div ref={chartRef}>
@@ -485,7 +509,17 @@ export default function Home() {
             />
           </div>
 
-          {/* Ad for mobile */}
+          {/* Ad for mobile - Sidebar Vertical (hidden on desktop) */}
+          <div className="lg:hidden">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
+              <GoogleAdUnit
+                slotId={AD_PLACEMENTS.SIDEBAR_VERTICAL.slotId}
+                format="auto"
+                fullWidth={true}
+                placement="sidebar-vertical"
+              />
+            </div>
+          </div>
           <div>
             <AdSpace />
           </div>
@@ -494,8 +528,34 @@ export default function Home() {
         <SessionRestore onRestoreComplete={() => window.location.reload()} />
       </main>
 
+      {/* Footer Ad */}
+      <div className="bg-white/50 dark:bg-slate-800/50 border-t border-orange-100/50 dark:border-slate-700/50 py-4">
+        <div className="container flex justify-center">
+          <GoogleAdUnit
+            slotId={AD_PLACEMENTS.FOOTER_BANNER.slotId}
+            format="auto"
+            fullWidth={true}
+            placement="footer-banner"
+            className="w-full"
+          />
+        </div>
+      </div>
+
+      {/* Mobile Sticky Ad */}
+      <div className="fixed bottom-0 left-0 right-0 lg:hidden bg-white/95 dark:bg-slate-800/95 border-t border-orange-100/50 dark:border-slate-700/50 z-50">
+        <div className="container py-1 flex justify-center">
+          <GoogleAdUnit
+            slotId={AD_PLACEMENTS.MOBILE_STICKY.slotId}
+            format="auto"
+            fullWidth={true}
+            placement="mobile-sticky"
+            className="w-full"
+          />
+        </div>
+      </div>
+
       {/* Footer */}
-      <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12">
+      <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12 pb-20 lg:pb-12">
         <div className="container py-6 text-center text-sm text-gray-600 dark:text-gray-300">
           <p>
             Built with care for expectant parents • All data stored locally on your device
