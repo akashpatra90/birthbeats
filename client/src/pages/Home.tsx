@@ -1,5 +1,5 @@
-import { useAudioAlerts } from '@/hooks/useAudioAlerts';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAudioAlerts } from '@/hooks/useAudioAlerts';
 import { GoogleAdUnit } from '@/components/GoogleAdUnit';
 import { AD_PLACEMENTS } from '@/lib/googleAdsUtils';
 import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
@@ -18,7 +18,6 @@ import { NotificationSettings } from '@/components/NotificationSettings';
 import { Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState, useRef } from 'react';
-import { downloadPDFReport } from '@/lib/pdfExportUtils';
 import { toast } from 'sonner';
 
 /**
@@ -168,21 +167,7 @@ export default function Home() {
     clearHistory();
   };
 
-  const handleDownloadPDF = async () => {
-    if (!cumulativeStats) {
-      toast.error('No data to export');
-      return;
-    }
 
-    try {
-      toast.loading('Generating PDF report...');
-      await downloadPDFReport(cumulativeStats, chartRef.current, `contraction-report-${new Date().toISOString().split('T')[0]}.pdf`);
-      toast.success('PDF report downloaded successfully');
-    } catch (error) {
-      console.error('Failed to download PDF:', error);
-      toast.error('Failed to generate PDF report');
-    }
-  };
 
   // Render shared view
   if (isSharedView && sharedSessionId && cumulativeStats) {
@@ -391,7 +376,7 @@ export default function Home() {
 
           {/* Right: History and Ads */}
           <div className="flex flex-col gap-6">
-            {/* Top Ad - Sidebar Square */}
+            {/* Top Ad - Sidebar Square (Desktop only) */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2 hidden lg:block">
               <GoogleAdUnit
                 slotId={AD_PLACEMENTS.SIDEBAR_SQUARE.slotId}
@@ -400,6 +385,7 @@ export default function Home() {
                 placement="sidebar-square"
               />
             </div>
+
             {/* Contraction Pattern Chart */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
               <div ref={chartRef}>
@@ -417,22 +403,14 @@ export default function Home() {
                 alertSettings={alertSettings}
                 onAlertSettingsChange={updateAlertSettings}
                 onPlayTestAlert={playAlert}
+                cumulativeStats={cumulativeStats}
+                chartRef={chartRef}
               />
             </div>
 
             {/* Session Controls */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
-              <div className="flex gap-2">
-                <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
-                <Button
-                  onClick={handleDownloadPDF}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 border-2 border-green-200 hover:bg-green-50 flex-1"
-                >
-                  📥 PDF
-                </Button>
-              </div>
+              <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
               <SessionSharing
                 shareableSession={shareableSession}
                 onCreateShare={handleCreateShare}
@@ -457,7 +435,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Mobile: Stack everything vertically */}
+        {/* Mobile: Stack everything vertically (only shown on mobile) */}
         <div className="lg:hidden mt-8 space-y-6">
           {/* Contraction Pattern Chart for mobile */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
@@ -476,22 +454,14 @@ export default function Home() {
               alertSettings={alertSettings}
               onAlertSettingsChange={updateAlertSettings}
               onPlayTestAlert={playAlert}
+              cumulativeStats={cumulativeStats}
+              chartRef={chartRef}
             />
           </div>
 
           {/* Session Controls for mobile */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
-            <div className="flex gap-2">
-              <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
-              <Button
-                onClick={handleDownloadPDF}
-                variant="outline"
-                size="sm"
-                className="gap-2 border-2 border-green-200 hover:bg-green-50 flex-1"
-              >
-                📥 PDF
-              </Button>
-            </div>
+            <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
             <SessionSharing
               shareableSession={shareableSession}
               onCreateShare={handleCreateShare}
@@ -509,17 +479,17 @@ export default function Home() {
             />
           </div>
 
-          {/* Ad for mobile - Sidebar Vertical (hidden on desktop) */}
-          <div className="lg:hidden">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
-              <GoogleAdUnit
-                slotId={AD_PLACEMENTS.SIDEBAR_VERTICAL.slotId}
-                format="auto"
-                fullWidth={true}
-                placement="sidebar-vertical"
-              />
-            </div>
+          {/* Ad for mobile - Sidebar Vertical */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
+            <GoogleAdUnit
+              slotId={AD_PLACEMENTS.SIDEBAR_VERTICAL.slotId}
+              format="auto"
+              fullWidth={true}
+              placement="sidebar-vertical"
+            />
           </div>
+
+          {/* Ad Space for mobile */}
           <div>
             <AdSpace />
           </div>

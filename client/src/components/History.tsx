@@ -5,6 +5,8 @@ import { ExportMenu } from './ExportMenu';
 import { AlertSettings } from './AlertSettings';
 import { AlertSettings as AlertSettingsType } from '@/hooks/useAudioAlerts';
 
+import { CumulativeStats } from '@/hooks/useStatisticalDatabase';
+
 interface HistoryProps {
   contractions: Contraction[];
   onRemove: (id: string) => void;
@@ -18,6 +20,8 @@ interface HistoryProps {
   alertSettings?: AlertSettingsType;
   onAlertSettingsChange?: (settings: Partial<AlertSettingsType>) => void;
   onPlayTestAlert?: (type: 'duration' | 'frequency') => void;
+  cumulativeStats?: CumulativeStats | null;
+  chartRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export function History({
@@ -28,6 +32,8 @@ export function History({
   alertSettings,
   onAlertSettingsChange,
   onPlayTestAlert,
+  cumulativeStats,
+  chartRef,
 }: HistoryProps) {
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -54,7 +60,7 @@ export function History({
                 onPlayTest={onPlayTestAlert}
               />
             )}
-            <ExportMenu contractions={contractions} />
+            <ExportMenu contractions={contractions} cumulativeStats={cumulativeStats} chartRef={chartRef} />
           </div>
         </div>
 

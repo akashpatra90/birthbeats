@@ -4,12 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Download, FileText, File } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exportUtils';
+import { toast } from 'sonner';
+import { CumulativeStats } from '@/hooks/useStatisticalDatabase';
 
 interface ExportMenuProps {
   contractions: Contraction[];
+  cumulativeStats?: CumulativeStats | null;
+  chartRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export function ExportMenu({ contractions }: ExportMenuProps) {
+export function ExportMenu({ contractions, cumulativeStats, chartRef }: ExportMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleExportCSV = () => {
@@ -17,9 +21,27 @@ export function ExportMenu({ contractions }: ExportMenuProps) {
     setIsOpen(false);
   };
 
-  const handleExportPDF = () => {
-    downloadPDF(contractions);
-    setIsOpen(false);
+  const handleExportPDF = async () => {
+    try {
+      toast.loading('Generating PDF report...');
+      const { downloadPDFReport } = await import('@/lib/pdfExportUtils');
+      if (cumulativeStats && chartRef?.current) {
+        await downloadPDFReport(
+          cumulativeStats,
+          chartRef.current,
+          `contraction-report-${new Date().toISOString().split('T')[0]}.pdf`
+        );
+        toast.success('Professional PDF report downloaded successfully');
+      } else {
+        // Fallback to simple PDF if no chart data
+        downloadPDF(contractions);
+        toast.success('PDF report downloaded successfully');
+      }
+      setIsOpen(false);
+    } catch (error) {
+      console.error('Failed to download PDF:', error);
+      toast.error('Failed to generate PDF report');
+    }
   };
 
   return (
@@ -75,7 +97,9 @@ export function ExportMenu({ contractions }: ExportMenuProps) {
                   Download as PDF
                 </p>
                 <p className="text-xs text-gray-600 mt-1">
-                  Professional report with statistics for healthcare providers
+                  {cumulativeStats
+                    ? 'Professional report with charts and statistics for healthcare providers'
+                    : 'Professional report with statistics for healthcare providers'}
                 </p>
               </div>
             </div>
