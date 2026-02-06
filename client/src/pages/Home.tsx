@@ -26,6 +26,10 @@ import { toast } from 'sonner';
  * - Warm color palette (terracotta, sage green, soft gold)
  * - Organic curves and soft edges throughout
  * - Emphasis on comfort and reassurance
+ *
+ * Layout: Single responsive layout (NO duplicate mobile/desktop blocks)
+ * - Desktop (lg+): 3-column grid — Timer (2 cols) | Sidebar (1 col)
+ * - Mobile (<lg): Single column stacking — Timer → Chart → History → Controls → Ads
  */
 
 export default function Home() {
@@ -92,7 +96,6 @@ export default function Home() {
       if (sessionId) {
         setSharedSessionId(sessionId);
         setIsSharedView(true);
-        // Clean up URL
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
@@ -167,8 +170,6 @@ export default function Home() {
     clearHistory();
   };
 
-
-
   // Render shared view
   if (isSharedView && sharedSessionId && cumulativeStats) {
     const sharedSession = getSessionById(sharedSessionId);
@@ -223,12 +224,10 @@ export default function Home() {
 
         <main className="container py-8">
           <div className="max-w-2xl mx-auto space-y-6">
-            {/* Session Info */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-orange-100/50 dark:border-slate-700/50 p-6">
               <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">
                 Session Data
               </h2>
-
               <div className="grid grid-cols-3 gap-3 mb-6">
                 <div className="bg-orange-50 dark:bg-slate-700 rounded-lg p-3 text-center">
                   <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
@@ -256,22 +255,13 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-
               <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                <p>
-                  <strong>Session ID:</strong> {sharedSession.sessionId}
-                </p>
-                <p>
-                  <strong>Created:</strong>{' '}
-                  {new Date(sharedSession.createdAt).toLocaleString()}
-                </p>
-                <p>
-                  <strong>Contractions Recorded:</strong> {sharedSession.contractions.length}
-                </p>
+                <p><strong>Session ID:</strong> {sharedSession.sessionId}</p>
+                <p><strong>Created:</strong> {new Date(sharedSession.createdAt).toLocaleString()}</p>
+                <p><strong>Contractions Recorded:</strong> {sharedSession.contractions.length}</p>
               </div>
             </div>
 
-            {/* Contraction List */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-orange-100/50 dark:border-slate-700/50 p-6">
               <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">
                 Contraction Timeline
@@ -282,17 +272,12 @@ export default function Home() {
                     key={idx}
                     className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-700 rounded-lg"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white">
-                        #{sharedSession.contractions.length - idx}
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">
-                        {new Date(c.timestamp).toLocaleTimeString()}
-                      </p>
-                    </div>
-                    <p className="text-sm font-bold text-orange-600 dark:text-orange-400">
-                      {Math.floor(c.duration / 60)}m {Math.round(c.duration % 60)}s
-                    </p>
+                    <span className="text-sm text-gray-600 dark:text-gray-300">
+                      {new Date(c.timestamp).toLocaleTimeString()}
+                    </span>
+                    <span className="text-sm font-medium text-orange-600 dark:text-orange-400">
+                      {Math.floor(c.duration / 60)}m {c.duration % 60}s
+                    </span>
                   </div>
                 ))}
               </div>
@@ -303,6 +288,7 @@ export default function Home() {
     );
   }
 
+  // Loading state
   if (!isLoaded || !alertsLoaded || !statsLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
@@ -314,6 +300,9 @@ export default function Home() {
     );
   }
 
+  // ─── MAIN VIEW ───────────────────────────────────────────────────────
+  // Single responsive layout: NO duplicate blocks for mobile vs desktop.
+  // The grid handles responsiveness: 1 col on mobile, 3 cols on lg+.
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-colors">
       {/* Header Ad */}
@@ -359,25 +348,27 @@ export default function Home() {
             </Button>
           </div>
           <p className="text-center text-sm text-gray-600 dark:text-gray-300">
-            Track your contractions with ease • History saved locally on your device
+            Track your contractions with ease &bull; History saved locally on your device
           </p>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content — single responsive grid, no duplication */}
       <main className="container py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left: Timer (takes 2 columns on large screens) */}
+
+          {/* ── Column 1-2: Timer ── */}
           <div className="lg:col-span-2 flex flex-col items-center justify-center">
             <div className="w-full max-w-2xl">
               <Timer onComplete={handleAddContraction} />
             </div>
           </div>
 
-          {/* Right: History and Ads */}
+          {/* ── Column 3: Sidebar (stacks below timer on mobile) ── */}
           <div className="flex flex-col gap-6">
-            {/* Top Ad - Sidebar Square (Desktop only) */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2 hidden lg:block">
+
+            {/* Sidebar Ad (desktop only) */}
+            <div className="hidden lg:block bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
               <GoogleAdUnit
                 slotId={AD_PLACEMENTS.SIDEBAR_SQUARE.slotId}
                 format="auto"
@@ -410,7 +401,13 @@ export default function Home() {
 
             {/* Session Controls */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
-              <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
+              <NotificationSettings
+                lastContractionTime={
+                  stats.lastContraction
+                    ? new Date(stats.lastContraction.timestamp).getTime()
+                    : null
+                }
+              />
               <SessionSharing
                 shareableSession={shareableSession}
                 onCreateShare={handleCreateShare}
@@ -428,73 +425,24 @@ export default function Home() {
               />
             </div>
 
-            {/* Ad Space */}
+            {/* Mobile Ad (mobile only) */}
+            <div className="lg:hidden bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
+              <GoogleAdUnit
+                slotId={AD_PLACEMENTS.SIDEBAR_VERTICAL.slotId}
+                format="auto"
+                fullWidth={true}
+                placement="sidebar-vertical"
+              />
+            </div>
+
+            {/* Ad Space (rotating product ads) */}
             <div className="flex-shrink-0">
               <AdSpace />
             </div>
           </div>
         </div>
 
-        {/* Mobile: Stack everything vertically (only shown on mobile) */}
-        <div className="lg:hidden mt-8 space-y-6">
-          {/* Contraction Pattern Chart for mobile */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
-            <div ref={chartRef}>
-              <ContractionChart stats={cumulativeStats} />
-            </div>
-          </div>
-
-          {/* History for mobile */}
-          <div className="min-h-96">
-            <History
-              contractions={contractions}
-              onRemove={removeContraction}
-              onClear={clearHistory}
-              stats={stats}
-              alertSettings={alertSettings}
-              onAlertSettingsChange={updateAlertSettings}
-              onPlayTestAlert={playAlert}
-              cumulativeStats={cumulativeStats}
-              chartRef={chartRef}
-            />
-          </div>
-
-          {/* Session Controls for mobile */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
-            <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
-            <SessionSharing
-              shareableSession={shareableSession}
-              onCreateShare={handleCreateShare}
-              onCopyLink={handleCopyLink}
-              onRevokeShare={handleRevokeShare}
-              restoreUrl={restoreUrl}
-              restoreQRCode={restoreQRCode}
-              onCreateRestore={handleCreateRestore}
-              onCopyRestoreLink={handleCopyRestoreLink}
-            />
-            <CumulativeStats
-              stats={cumulativeStats}
-              onNewSession={handleNewSession}
-              onClearData={handleClearAllData}
-            />
-          </div>
-
-          {/* Ad for mobile - Sidebar Vertical */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-green-100/50 dark:border-slate-700/50 p-2">
-            <GoogleAdUnit
-              slotId={AD_PLACEMENTS.SIDEBAR_VERTICAL.slotId}
-              format="auto"
-              fullWidth={true}
-              placement="sidebar-vertical"
-            />
-          </div>
-
-          {/* Ad Space for mobile */}
-          <div>
-            <AdSpace />
-          </div>
-        </div>
-
+        {/* Session Restore (hidden, listens for URL params) */}
         <SessionRestore onRestoreComplete={() => window.location.reload()} />
       </main>
 
@@ -528,7 +476,7 @@ export default function Home() {
       <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12 pb-20 lg:pb-12">
         <div className="container py-6 text-center text-sm text-gray-600 dark:text-gray-300">
           <p>
-            Built with care for expectant parents • All data stored locally on your device
+            Built with care for expectant parents &bull; All data stored locally on your device
           </p>
           <p className="mt-2 text-xs opacity-75">
             This tool is for informational purposes. Always consult with your healthcare provider.
