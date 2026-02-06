@@ -146,11 +146,11 @@ export default function Home() {
     }
   };
 
-  const handleCreateRestore = () => {
+  const handleCreateRestore = async () => {
     if (cumulativeStats) {
       const token = createRestorableSession(cumulativeStats);
       const url = generateRestoreUrl(token);
-      const qrCode = generateRestoreQRCode(url);
+      const qrCode = await generateRestoreQRCode(cumulativeStats);
       setRestoreUrl(url);
       setRestoreQRCode(qrCode);
     }
