@@ -4,15 +4,20 @@ import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
 import { useSessionSharing } from '@/hooks/useSessionSharing';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
 import { useContractionHistory } from '@/hooks/useContractionHistory';
+import { useNotificationReminders } from '@/hooks/useNotificationReminders';
 import { Timer } from '@/components/Timer';
 import { History } from '@/components/History';
 import { AdSpace } from '@/components/AdSpace';
 import { SessionSharing } from '@/components/SessionSharing';
 import { SessionRestore } from '@/components/SessionRestore';
 import { CumulativeStats } from '@/components/CumulativeStats';
+import { ContractionChart } from '@/components/ContractionChart';
+import { NotificationSettings } from '@/components/NotificationSettings';
 import { Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { downloadPDFReport } from '@/lib/pdfExportUtils';
+import { toast } from 'sonner';
 
 /**
  * Design Philosophy: Warm Wellness
@@ -71,6 +76,8 @@ export default function Home() {
   const [isSharedView, setIsSharedView] = useState(false);
   const [sharedSessionId, setSharedSessionId] = useState<string | null>(null);
   const [lastRecordedCount, setLastRecordedCount] = useState(0);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const { startReminders } = useNotificationReminders();
 
   const stats = getStats();
 
@@ -96,6 +103,13 @@ export default function Home() {
       checkAlerts(contractions, stats.lastContraction);
     }
   }, [contractions, alertsLoaded, stats.lastContraction]);
+
+  // Start notification reminders
+  useEffect(() => {
+    if (stats.lastContraction) {
+      startReminders(new Date(stats.lastContraction.timestamp).getTime());
+    }
+  }, [stats.lastContraction, startReminders]);
 
   // Record session to database when contractions change
   useEffect(() => {
@@ -143,13 +157,29 @@ export default function Home() {
   };
 
   const handleNewSession = () => {
-    const newSessionId = startNewSession();
+    startNewSession();
     clearHistory();
   };
 
   const handleClearAllData = () => {
     clearAllData();
     clearHistory();
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!cumulativeStats) {
+      toast.error('No data to export');
+      return;
+    }
+
+    try {
+      toast.loading('Generating PDF report...');
+      await downloadPDFReport(cumulativeStats, chartRef.current, `contraction-report-${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success('PDF report downloaded successfully');
+    } catch (error) {
+      console.error('Failed to download PDF:', error);
+      toast.error('Failed to generate PDF report');
+    }
   };
 
   // Render shared view
@@ -346,6 +376,13 @@ export default function Home() {
 
           {/* Right: History and Ads */}
           <div className="flex flex-col gap-6">
+            {/* Contraction Pattern Chart */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
+              <div ref={chartRef}>
+                <ContractionChart stats={cumulativeStats} />
+              </div>
+            </div>
+
             {/* History Panel */}
             <div className="flex-1 min-h-96">
               <History
@@ -361,16 +398,27 @@ export default function Home() {
 
             {/* Session Controls */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
+              <div className="flex gap-2">
+                <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
+                <Button
+                  onClick={handleDownloadPDF}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-2 border-green-200 hover:bg-green-50 flex-1"
+                >
+                  📥 PDF
+                </Button>
+              </div>
               <SessionSharing
-        shareableSession={shareableSession}
-        onCreateShare={handleCreateShare}
-        onCopyLink={handleCopyLink}
-        onRevokeShare={handleRevokeShare}
-        restoreUrl={restoreUrl}
-        restoreQRCode={restoreQRCode}
-        onCreateRestore={handleCreateRestore}
-        onCopyRestoreLink={handleCopyRestoreLink}
-      />
+                shareableSession={shareableSession}
+                onCreateShare={handleCreateShare}
+                onCopyLink={handleCopyLink}
+                onRevokeShare={handleRevokeShare}
+                restoreUrl={restoreUrl}
+                restoreQRCode={restoreQRCode}
+                onCreateRestore={handleCreateRestore}
+                onCopyRestoreLink={handleCopyRestoreLink}
+              />
               <CumulativeStats
                 stats={cumulativeStats}
                 onNewSession={handleNewSession}
@@ -387,6 +435,13 @@ export default function Home() {
 
         {/* Mobile: Stack everything vertically */}
         <div className="lg:hidden mt-8 space-y-6">
+          {/* Contraction Pattern Chart for mobile */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
+            <div ref={chartRef}>
+              <ContractionChart stats={cumulativeStats} />
+            </div>
+          </div>
+
           {/* History for mobile */}
           <div className="min-h-96">
             <History
@@ -402,11 +457,26 @@ export default function Home() {
 
           {/* Session Controls for mobile */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-purple-100/50 dark:border-slate-700/50 p-4 space-y-2">
+            <div className="flex gap-2">
+              <NotificationSettings lastContractionTime={stats.lastContraction ? new Date(stats.lastContraction.timestamp).getTime() : null} />
+              <Button
+                onClick={handleDownloadPDF}
+                variant="outline"
+                size="sm"
+                className="gap-2 border-2 border-green-200 hover:bg-green-50 flex-1"
+              >
+                📥 PDF
+              </Button>
+            </div>
             <SessionSharing
               shareableSession={shareableSession}
               onCreateShare={handleCreateShare}
               onCopyLink={handleCopyLink}
               onRevokeShare={handleRevokeShare}
+              restoreUrl={restoreUrl}
+              restoreQRCode={restoreQRCode}
+              onCreateRestore={handleCreateRestore}
+              onCopyRestoreLink={handleCopyRestoreLink}
             />
             <CumulativeStats
               stats={cumulativeStats}
@@ -420,8 +490,9 @@ export default function Home() {
             <AdSpace />
           </div>
         </div>
-      
-      <SessionRestore onRestoreComplete={() => window.location.reload()} /></main>
+
+        <SessionRestore onRestoreComplete={() => window.location.reload()} />
+      </main>
 
       {/* Footer */}
       <footer className="border-t-2 border-orange-100/50 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm mt-12">
