@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { CumulativeStats as CumulativeStatsType } from '@/hooks/useStatisticalDatabase';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -21,6 +21,15 @@ export function CumulativeStats({ stats, onNewSession, onClearData }: Cumulative
   };
 
   if (!stats) return null;
+
+  // Provide safe defaults for potentially undefined properties
+  const safeStats = {
+    ...stats,
+    overallAverageDuration: stats.overallAverageDuration ?? 0,
+    longestContraction: stats.longestContraction ?? 0,
+    shortestContraction: stats.shortestContraction ?? Infinity,
+    overallFrequency: stats.overallFrequency ?? 0,
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -48,11 +57,11 @@ export function CumulativeStats({ stats, onNewSession, onClearData }: Cumulative
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-indigo-50 rounded-lg p-3 border-2 border-indigo-100">
               <p className="text-xs text-indigo-700 font-semibold mb-1">Total Sessions</p>
-              <p className="text-2xl font-bold text-indigo-900">{stats.totalSessions}</p>
+              <p className="text-2xl font-bold text-indigo-900">{safeStats.totalSessions}</p>
             </div>
             <div className="bg-indigo-50 rounded-lg p-3 border-2 border-indigo-100">
               <p className="text-xs text-indigo-700 font-semibold mb-1">Total Contractions</p>
-              <p className="text-2xl font-bold text-indigo-900">{stats.totalContractions}</p>
+              <p className="text-2xl font-bold text-indigo-900">{safeStats.totalContractions}</p>
             </div>
           </div>
 
@@ -64,7 +73,7 @@ export function CumulativeStats({ stats, onNewSession, onClearData }: Cumulative
                 <span className="text-sm text-gray-700">Overall Average Duration</span>
               </div>
               <span className="font-semibold text-gray-900">
-                {formatDuration(stats.overallAverageDuration)}
+                {formatDuration(safeStats.overallAverageDuration)}
               </span>
             </div>
 
@@ -74,7 +83,7 @@ export function CumulativeStats({ stats, onNewSession, onClearData }: Cumulative
                 <span className="text-sm text-gray-700">Overall Frequency</span>
               </div>
               <span className="font-semibold text-gray-900">
-                {stats.overallFrequency.toFixed(1)}/hour
+                {(stats.overallFrequency || 0).toFixed(1)}/hour
               </span>
             </div>
 

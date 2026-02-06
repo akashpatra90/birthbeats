@@ -3,7 +3,7 @@ import { useSessionRestore } from '@/hooks/useSessionRestore';
 import { useStatisticalDatabase } from '@/hooks/useStatisticalDatabase';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { AlertCircle, CheckCircle, Copy } from 'lucide-react';
+import { AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface SessionRestoreProps {
@@ -12,33 +12,35 @@ interface SessionRestoreProps {
 
 /**
  * Component for handling session restoration from QR codes
- * Detects restore tokens in URL and allows users to merge restored data
+ * Detects restore data in URL and allows users to merge restored data
  */
 export function SessionRestore({ onRestoreComplete }: SessionRestoreProps) {
-  const { restorableToken, isLoaded, getSessionDataFromToken, revokeRestoreToken } = useSessionRestore();
+  const { restoreData, isLoaded, restoreError, clearRestoreData } = useSessionRestore();
   const { cumulativeStats, recordSession } = useStatisticalDatabase();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
-  const [restoredData, setRestoredData] = useState<any>(null);
   const [isRestoring, setIsRestoring] = useState(false);
 
-  // Check if there's a restore token in URL
+  // Check if there's restore data in URL
   useEffect(() => {
-    if (!isLoaded || !restorableToken) return;
+    if (!isLoaded) return;
 
-    const sessionData = getSessionDataFromToken(restorableToken);
-    if (sessionData) {
-      setRestoredData(sessionData);
+    if (restoreError) {
+      toast.error(restoreError);
+      return;
+    }
+
+    if (restoreData) {
       setShowRestoreDialog(true);
     }
-  }, [isLoaded, restorableToken, getSessionDataFromToken]);
+  }, [isLoaded, restoreData, restoreError]);
 
   const handleRestoreSession = async () => {
-    if (!restoredData || !restorableToken) return;
+    if (!restoreData) return;
 
     setIsRestoring(true);
     try {
       // Merge the restored session history with current data
-      const restoredStats = restoredData.cumulativeStats;
+      const restoredStats = restoreData.cumulativeStats;
 
       // If there's existing data, we'll merge it
       if (cumulativeStats && cumulativeStats.sessionHistory.length > 0) {
@@ -88,21 +90,19 @@ export function SessionRestore({ onRestoreComplete }: SessionRestoreProps) {
         toast.success('Session restored successfully!');
       }
 
-      // Clean up the restore token
-      revokeRestoreToken(restorableToken);
-
-      // Remove restore token from URL
-      window.history.replaceState({}, document.title, window.location.pathname);
+      // Clear the restore data and URL
+      clearRestoreData();
 
       setShowRestoreDialog(false);
-      setRestoredData(null);
 
       if (onRestoreComplete) {
         onRestoreComplete();
       }
 
       // Reload to show updated data
-      window.location.reload();
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
     } catch (error) {
       console.error('Failed to restore session:', error);
       toast.error('Failed to restore session. Please try again.');
@@ -112,18 +112,14 @@ export function SessionRestore({ onRestoreComplete }: SessionRestoreProps) {
   };
 
   const handleDismiss = () => {
-    if (restorableToken) {
-      revokeRestoreToken(restorableToken);
-    }
-    window.history.replaceState({}, document.title, window.location.pathname);
+    clearRestoreData();
     setShowRestoreDialog(false);
-    setRestoredData(null);
   };
 
-  if (!restoredData) return null;
+  if (!restoreData) return null;
 
-  const stats = restoredData.cumulativeStats;
-  const exportedDate = new Date(restoredData.exportedAt).toLocaleString();
+  const stats = restoreData.cumulativeStats;
+  const exportedDate = new Date(restoreData.exportedAt).toLocaleString();
 
   return (
     <Dialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
