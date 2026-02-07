@@ -13,7 +13,6 @@ import { AdSpace } from '@/components/AdSpace';
 import { SessionSharing } from '@/components/SessionSharing';
 import { SessionRestore } from '@/components/SessionRestore';
 import { CumulativeStats } from '@/components/CumulativeStats';
-import { ContractionChart } from '@/components/ContractionChart';
 import { NotificationSettings } from '@/components/NotificationSettings';
 import { Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -377,12 +376,7 @@ export default function Home() {
               />
             </div>
 
-            {/* Contraction Pattern Chart */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-100/50 dark:border-slate-700/50 p-4">
-              <div ref={chartRef}>
-                <ContractionChart stats={cumulativeStats} />
-              </div>
-            </div>
+
 
             {/* History Panel */}
             <div className="flex-1 min-h-96">

@@ -56,7 +56,7 @@ export function ContractionChart({ stats }: ContractionChartProps) {
       {/* Chart */}
       <div className="rounded-lg border-2 border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-900">
         <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          24-Hour Contraction Pattern
+          6-Hour Contraction Pattern
         </h3>
 
         <ResponsiveContainer width="100%" height={300}>

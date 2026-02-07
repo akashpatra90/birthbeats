@@ -10,8 +10,8 @@ export interface RecentStats {
 }
 
 /**
- * Calculate statistics for contractions in the past 1 hour.
- * Returns null if no contractions in the past hour.
+ * Calculate statistics for contractions within 1 hour before the most recent timestamp.
+ * Returns null if no contractions exist or if all contractions are within the same minute.
  */
 export function calculateRecentStats(
   cumulativeStats: CumulativeStats | null
@@ -19,9 +19,6 @@ export function calculateRecentStats(
   if (!cumulativeStats || cumulativeStats.sessionHistory.length === 0) {
     return null;
   }
-
-  const now = Date.now();
-  const oneHourAgo = now - 60 * 60 * 1000;
 
   // Collect all contractions from all sessions
   const allContractions = cumulativeStats.sessionHistory.flatMap(session =>
@@ -32,8 +29,18 @@ export function calculateRecentStats(
     }))
   );
 
-  // Filter contractions from the past hour
-  const recentContractions = allContractions.filter(c => c.timestampMs >= oneHourAgo);
+  if (allContractions.length === 0) {
+    return null;
+  }
+
+  // Find the most recent timestamp
+  const mostRecentTimestamp = Math.max(...allContractions.map(c => c.timestampMs));
+  const oneHourBeforeMostRecent = mostRecentTimestamp - 60 * 60 * 1000;
+
+  // Filter contractions within 1 hour before the most recent timestamp
+  const recentContractions = allContractions.filter(
+    c => c.timestampMs >= oneHourBeforeMostRecent && c.timestampMs <= mostRecentTimestamp
+  );
 
   if (recentContractions.length === 0) {
     return null;
@@ -47,7 +54,9 @@ export function calculateRecentStats(
   const oldestTimestamp = Math.min(...recentContractions.map(c => c.timestampMs));
   const newestTimestamp = Math.max(...recentContractions.map(c => c.timestampMs));
   const hours = (newestTimestamp - oldestTimestamp) / (1000 * 60 * 60);
-  const frequency = hours > 0 ? recentContractions.length / hours : recentContractions.length;
+  
+  // If all contractions are within a very short time (< 1 minute), use 1 hour as the period
+  const frequency = hours > 1/60 ? recentContractions.length / hours : recentContractions.length;
 
   return {
     totalContractions: recentContractions.length,
@@ -60,7 +69,8 @@ export function calculateRecentStats(
 }
 
 /**
- * Calculate overall statistics across all sessions.
+ * Calculate overall statistics only for the time period where entries were recorded (±10 mins).
+ * This provides a more accurate frequency calculation than spreading across all time.
  */
 export function calculateOverallStats(
   cumulativeStats: CumulativeStats | null
@@ -69,11 +79,43 @@ export function calculateOverallStats(
     return null;
   }
 
+  // Collect all contractions from all sessions
+  const allContractions = cumulativeStats.sessionHistory.flatMap(session =>
+    session.contractions.map(c => ({
+      duration: c.duration,
+      timestamp: c.timestamp,
+      timestampMs: new Date(c.timestamp).getTime(),
+    }))
+  );
+
+  if (allContractions.length === 0) {
+    return null;
+  }
+
+  // Find the actual time range of recorded contractions
+  const oldestTimestamp = Math.min(...allContractions.map(c => c.timestampMs));
+  const newestTimestamp = Math.max(...allContractions.map(c => c.timestampMs));
+
+  // Add ±10 minutes buffer to the time range
+  const bufferMs = 10 * 60 * 1000;
+  const adjustedOldest = oldestTimestamp - bufferMs;
+  const adjustedNewest = newestTimestamp + bufferMs;
+
+  // Calculate frequency based on the actual recording period
+  const hours = (adjustedNewest - adjustedOldest) / (1000 * 60 * 60);
+  const frequency = hours > 0 ? allContractions.length / hours : allContractions.length;
+
+  // Calculate average duration
+  const averageDuration =
+    allContractions.reduce((sum, c) => sum + c.duration, 0) / allContractions.length;
+
   return {
-    totalContractions: cumulativeStats.totalContractions,
-    averageDuration: cumulativeStats.overallAverageDuration,
-    frequency: cumulativeStats.overallFrequency,
+    totalContractions: allContractions.length,
+    averageDuration,
+    frequency,
     timeRange: 'overall',
+    oldestTimestamp: new Date(oldestTimestamp).toISOString(),
+    newestTimestamp: new Date(newestTimestamp).toISOString(),
   };
 }
 

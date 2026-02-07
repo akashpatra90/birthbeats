@@ -3,6 +3,7 @@ import { CumulativeStats as CumulativeStatsType } from '@/hooks/useStatisticalDa
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TrendingUp, BarChart3, Calendar, Zap } from 'lucide-react';
+import { ContractionChart } from './ContractionChart';
 
 interface CumulativeStatsProps {
   stats: CumulativeStatsType | null;
@@ -52,7 +53,10 @@ export function CumulativeStats({ stats, onNewSession, onClearData }: Cumulative
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-6 max-h-[80vh] overflow-y-auto">
+          {/* Contraction Pattern Chart */}
+          <ContractionChart stats={stats} />
+
           {/* Overview Stats */}
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-indigo-50 rounded-lg p-3 border-2 border-indigo-100">

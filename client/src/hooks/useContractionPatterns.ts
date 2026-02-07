@@ -41,14 +41,14 @@ export function useContractionPatterns(stats: CumulativeStats | null) {
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
 
-    // Generate hourly data points for the last 24 hours
+    // Generate hourly data points for the last 6 hours
     const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const sixHoursAgo = new Date(now.getTime() - 6 * 60 * 60 * 1000);
 
     const hourlyData: PatternDataPoint[] = [];
 
-    for (let i = 0; i < 24; i++) {
-      const hourStart = new Date(twentyFourHoursAgo.getTime() + i * 60 * 60 * 1000);
+    for (let i = 0; i < 6; i++) {
+      const hourStart = new Date(sixHoursAgo.getTime() + i * 60 * 60 * 1000);
       const hourEnd = new Date(hourStart.getTime() + 60 * 60 * 1000);
 
       const hourContractions = allContractions.filter(c => {
@@ -76,7 +76,7 @@ export function useContractionPatterns(stats: CumulativeStats | null) {
     }
 
     // Analyze trend
-    const recentHours = hourlyData.slice(-6); // Last 6 hours
+    const recentHours = hourlyData.slice(-3); // Last 3 hours
     const recentFrequency = recentHours.map(d => d.frequency);
     const avgRecentFrequency = recentFrequency.reduce((a, b) => a + b, 0) / recentFrequency.length;
 
