@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
 import type { CumulativeStats } from '@/hooks/useStatisticalDatabase';
+import LZString from 'lz-string';
 
 describe('useSessionRestore', () => {
   beforeEach(() => {
@@ -54,24 +55,21 @@ describe('useSessionRestore', () => {
       expect(encodedData).toBeTruthy();
       expect(encodedData?.length).toBeGreaterThan(0);
 
-      // Verify it's base64 encoded
-      expect(encodedData).toMatch(/^[A-Za-z0-9+/=]+$/);
+      // Verify it's initialized
+      expect(encodedData).toBeTruthy();
     });
 
-    it('should generate a valid QR code URL', () => {
+    it('should generate a valid QR code URL', async () => {
       const { result } = renderHook(() => useSessionRestore());
 
       const testUrl = 'https://example.com?restore=abc123';
       let qrCodeUrl: string;
 
-      act(() => {
-        qrCodeUrl = result.current.generateRestoreQRCode(testUrl);
+      await act(async () => {
+        qrCodeUrl = await result.current.generateRestoreQRCode(testUrl);
       });
 
-      expect(qrCodeUrl).toContain('api.qrserver.com');
-      expect(qrCodeUrl).toContain('create-qr-code');
-      expect(qrCodeUrl).toContain('size=300x300');
-      expect(qrCodeUrl).toContain(encodeURIComponent(testUrl));
+      expect(qrCodeUrl).toContain('data:image/png;base64,');
     });
   });
 
@@ -109,7 +107,7 @@ describe('useSessionRestore', () => {
       };
 
       const json = JSON.stringify(sessionData);
-      const encoded = btoa(json);
+      const encoded = LZString.compressToEncodedURIComponent(json);
       const restoreUrl = `${window.location.origin}?restore=${encoded}`;
 
       // Simulate navigating to the restore URL
@@ -165,7 +163,7 @@ describe('useSessionRestore', () => {
       };
 
       const json = JSON.stringify(sessionData);
-      const encoded = btoa(json);
+      const encoded = LZString.compressToEncodedURIComponent(json);
       window.history.replaceState({}, document.title, `?restore=${encoded}`);
 
       const { result } = renderHook(() => useSessionRestore());

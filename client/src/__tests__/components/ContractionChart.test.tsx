@@ -12,7 +12,7 @@ describe('ContractionChart', () => {
   it('should display empty state when stats is null', () => {
     const { container } = render(<ContractionChart stats={null} />);
     const text = container.textContent;
-    expect(text).toContain('No data');
+    expect(text).toContain('Not enough data to display pattern chart');
   });
 
   it('should display empty state when no sessions', () => {
@@ -28,7 +28,7 @@ describe('ContractionChart', () => {
 
     const { container } = render(<ContractionChart stats={stats} />);
     const text = container.textContent;
-    expect(text).toContain('No data');
+    expect(text).toContain('Not enough data to display pattern chart');
   });
 
   it('should render chart when data is available', () => {
@@ -172,7 +172,7 @@ describe('ContractionChart', () => {
     };
 
     const { container } = render(<ContractionChart stats={stats} />);
-    const chartContainer = container.querySelector('[class*="w-full"]');
+    const chartContainer = container.querySelector('.recharts-responsive-container');
     expect(chartContainer).toBeTruthy();
   });
 });

@@ -17,6 +17,7 @@ describe('Google Ads Utils', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    delete (window as any).adsbygoogle;
   });
 
   afterEach(() => {

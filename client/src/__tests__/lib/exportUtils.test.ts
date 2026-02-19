@@ -74,7 +74,7 @@ describe('exportUtils', () => {
       // First data row should be the oldest (id: 3)
       expect(lines[1]).toContain('50'); // Last contraction (oldest when reversed)
       // Last data row should be the newest (id: 1)
-      expect(lines[lines.length - 2]).toContain('45'); // First contraction (newest) - check for duration
+      expect(lines[lines.length - 1]).toContain('45'); // First contraction (newest) - check for duration
     });
 
     it('should handle contractions with special characters', () => {
@@ -149,7 +149,7 @@ describe('exportUtils', () => {
       const result = generatePDFContent(mockContractions);
 
       expect(result).toContain('45');
-      expect(result).toContain('60');
+      expect(result).toContain('1m 0s');
       expect(result).toContain('50');
     });
 
@@ -181,7 +181,8 @@ describe('exportUtils', () => {
       const average = (45 + 60 + 50) / 3; // 51.67, rounded to 52
 
       // Check for the average value in the format used
-      expect(result).toContain(`Average Duration:</strong> ${Math.round(average)}`);
+      // Expect formatted average duration
+      expect(result).toContain('0m 52s');
     });
 
     it('should include timestamp in report', () => {

@@ -68,6 +68,7 @@ export function GoogleAdUnit({
     <div
       ref={adRef}
       className={`ad-container ${className}`}
+      data-placement={placement}
       style={{
         minHeight: '90px',
         display: 'flex',

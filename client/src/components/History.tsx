@@ -7,7 +7,7 @@ import { AlertSettings as AlertSettingsType } from '@/hooks/useAudioAlerts';
 import { CumulativeStats } from '@/hooks/useStatisticalDatabase';
 import { calculateRecentStats, calculateOverallStats } from '@/lib/statsCalculations';
 
-interface Contraction {
+export interface Contraction {
   id: string;
   duration: number;
   timestamp: string;
@@ -15,8 +15,8 @@ interface Contraction {
 
 interface HistoryProps {
   contractions: Contraction[];
-  onRemove: (id: string) => void;
-  onClear: () => void;
+  onRemove?: (id: string) => void;
+  onClear?: () => void;
   stats: {
     total: number;
     average: number;
@@ -28,6 +28,7 @@ interface HistoryProps {
   onPlayTestAlert?: (type: 'duration' | 'frequency') => void;
   cumulativeStats?: CumulativeStats | null;
   chartRef?: React.RefObject<HTMLDivElement | null>;
+  readOnly?: boolean;
 }
 
 export function History({
@@ -40,6 +41,7 @@ export function History({
   onPlayTestAlert,
   cumulativeStats,
   chartRef,
+  readOnly = false,
 }: HistoryProps) {
   const [showRecent, setShowRecent] = useState(true);
 
@@ -174,21 +176,24 @@ export function History({
                   </div>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onRemove(contraction.id)}
-                className="text-red-500 hover:text-red-700 hover:bg-red-50"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              {!readOnly && onRemove && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onRemove(contraction.id)}
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                  aria-label="Delete contraction"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           ))
         )}
       </div>
 
       {/* Clear All Button */}
-      {contractions.length > 0 && (
+      {!readOnly && onClear && contractions.length > 0 && (
         <div className="p-4 border-t border-orange-100">
           <Button
             variant="outline"

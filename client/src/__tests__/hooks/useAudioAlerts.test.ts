@@ -4,9 +4,39 @@ import { useAudioAlerts, DEFAULT_ALERT_SETTINGS } from '@/hooks/useAudioAlerts';
 import type { Contraction } from '@/hooks/useContractionHistory';
 
 describe('useAudioAlerts', () => {
+  let mockAudioContext: any;
+  let mockOscillator: any;
+  let mockGain: any;
+
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+
+    mockOscillator = {
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      frequency: { value: 0 },
+    };
+
+    mockGain = {
+      connect: vi.fn(),
+      gain: {
+        setValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      },
+    };
+
+    mockAudioContext = vi.fn(() => ({
+      currentTime: 0,
+      createOscillator: vi.fn(() => mockOscillator),
+      createGain: vi.fn(() => mockGain),
+      destination: {},
+      close: vi.fn(),
+    }));
+
+    (window as any).AudioContext = mockAudioContext;
+    (window as any).webkitAudioContext = mockAudioContext;
   });
 
   describe('initialization', () => {
@@ -109,59 +139,42 @@ describe('useAudioAlerts', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
       // Mock AudioContext to throw error
-      const mockAudioContext = vi.fn(() => {
+      const mockAudioContextThrow = vi.fn(() => {
         throw new Error('AudioContext not supported');
       });
-      (window as any).AudioContext = mockAudioContext;
+      (window as any).AudioContext = mockAudioContextThrow;
 
       expect(() => {
         act(() => {
           result.current.playAlert('duration');
         });
       }).not.toThrow();
+
+      // Restore mock just in case (though beforeEach handles clean slate, this restores global window prop immediately)
+      (window as any).AudioContext = mockAudioContext;
     });
 
     it('should create oscillators for duration alert', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
-      const mockOscillator = {
-        connect: vi.fn(),
-        start: vi.fn(),
-        stop: vi.fn(),
-        frequency: { value: 0 },
-      };
-
-      const mockGain = {
-        connect: vi.fn(),
-        gain: {
-          setValueAtTime: vi.fn(),
-          exponentialRampToValueAtTime: vi.fn(),
-        },
-      };
-
-      const mockAudioContext = {
-        currentTime: 0,
-        createOscillator: vi.fn(() => mockOscillator),
-        createGain: vi.fn(() => mockGain),
-        destination: {},
-      };
-
-      (window as any).AudioContext = vi.fn(() => mockAudioContext);
+      // Ensure mock is set
+      (window as any).AudioContext = mockAudioContext;
 
       act(() => {
         result.current.playAlert('duration');
       });
 
-      expect(mockAudioContext.createOscillator).toHaveBeenCalled();
-      expect(mockAudioContext.createGain).toHaveBeenCalled();
+      expect(mockAudioContext).toHaveBeenCalled();
+      // Implementation uses createOscillator
+      const contextInstance = mockAudioContext.mock.results[0].value;
+      expect(contextInstance.createOscillator).toHaveBeenCalled();
+      expect(contextInstance.createGain).toHaveBeenCalled();
     });
   });
 
   describe('checkAlerts', () => {
     it('should trigger duration alert when threshold is met', () => {
       const { result } = renderHook(() => useAudioAlerts());
-
-      
 
       const mockContractions: Contraction[] = [
         {
@@ -181,12 +194,11 @@ describe('useAudioAlerts', () => {
       });
 
       expect(result.current.settings.enabled).toBe(true);
+      expect(mockAudioContext).toHaveBeenCalled();
     });
 
     it('should not trigger alert when duration is below threshold', () => {
       const { result } = renderHook(() => useAudioAlerts());
-
-      
 
       const mockContractions: Contraction[] = [
         {
@@ -205,40 +217,38 @@ describe('useAudioAlerts', () => {
         result.current.checkAlerts(mockContractions, mockContractions[0]);
       });
 
-      expect(playAlertSpy).not.toHaveBeenCalledWith('duration');
+      expect(mockAudioContext).not.toHaveBeenCalled();
     });
 
     it('should trigger frequency alert when threshold is met', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
-      
-
       const now = Date.now();
       const oneHourAgo = now - 60 * 60 * 1000;
 
-      // Create 10 contractions over 1 hour = 10 per hour
       const mockContractions: Contraction[] = Array.from({ length: 10 }, (_, i) => ({
         id: `${i}`,
         startTime: oneHourAgo + (i * 60 * 60 * 1000) / 10,
-        duration: 60,
+        duration: 30, // Low duration to avoid duration alert
         timestamp: new Date(oneHourAgo + (i * 60 * 60 * 1000) / 10).toLocaleString(),
-      }));
+      })).reverse();
 
       act(() => {
-        result.current.updateSettings({ frequencyThreshold: 8 });
+        result.current.updateSettings({ frequencyThreshold: 8, durationThreshold: 120 });
       });
 
       act(() => {
         result.current.checkAlerts(mockContractions, mockContractions[0]);
       });
 
-      expect(result.current.settings.frequencyThreshold).toBe(8);
+      expect(mockAudioContext).toHaveBeenCalled();
+      const contextInstance = mockAudioContext.mock.results[0].value;
+      // Implementation loops 2 times for frequency alert
+      expect(contextInstance.createOscillator).toHaveBeenCalledTimes(2);
     });
 
     it('should not trigger frequency alert with single contraction', () => {
       const { result } = renderHook(() => useAudioAlerts());
-
-      
 
       const mockContractions: Contraction[] = [
         {
@@ -249,17 +259,20 @@ describe('useAudioAlerts', () => {
         },
       ];
 
+      // Set high duration threshold to avoid duration alert interfering
+      act(() => {
+        result.current.updateSettings({ durationThreshold: 120 });
+      });
+
       act(() => {
         result.current.checkAlerts(mockContractions, mockContractions[0]);
       });
 
-      expect(playAlertSpy).not.toHaveBeenCalledWith('frequency');
+      expect(mockAudioContext).not.toHaveBeenCalled();
     });
 
     it('should not check alerts when disabled', () => {
       const { result } = renderHook(() => useAudioAlerts());
-
-      
 
       const mockContractions: Contraction[] = [
         {
@@ -278,12 +291,11 @@ describe('useAudioAlerts', () => {
         result.current.checkAlerts(mockContractions, mockContractions[0]);
       });
 
-      expect(playAlertSpy).not.toHaveBeenCalled();
+      expect(mockAudioContext).not.toHaveBeenCalled();
     });
 
     it('should handle null lastContraction gracefully', () => {
       const { result } = renderHook(() => useAudioAlerts());
-
       const mockContractions: Contraction[] = [];
 
       expect(() => {
@@ -298,19 +310,17 @@ describe('useAudioAlerts', () => {
     it('should have appropriate default thresholds for active labor', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
-      // Default should be for active labor (4-6 min contractions, 8-12 per hour)
-      expect(result.current.settings.durationThreshold).toBe(60); // 1 minute
-      expect(result.current.settings.frequencyThreshold).toBe(8); // 8 per hour
+      expect(result.current.settings.durationThreshold).toBe(60);
+      expect(result.current.settings.frequencyThreshold).toBe(8);
     });
 
     it('should allow customization for different labor stages', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
-      // Early labor thresholds
       act(() => {
         result.current.updateSettings({
-          durationThreshold: 180, // 3 minutes
-          frequencyThreshold: 5, // 5 per hour
+          durationThreshold: 180,
+          frequencyThreshold: 5,
         });
       });
 
@@ -322,22 +332,19 @@ describe('useAudioAlerts', () => {
   describe('privacy and data security', () => {
     it('should not expose sensitive alert data in logs', () => {
       const { result } = renderHook(() => useAudioAlerts());
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
 
       localStorage.setItem('alert_settings', 'invalid json');
 
       renderHook(() => useAudioAlerts());
 
-      // Should log error but not expose sensitive data
       expect(consoleErrorSpy).toHaveBeenCalled();
-
       consoleErrorSpy.mockRestore();
     });
 
     it('should validate threshold values are reasonable', () => {
       const { result } = renderHook(() => useAudioAlerts());
 
-      // Should accept any value but UI should validate
       act(() => {
         result.current.updateSettings({ durationThreshold: -100 });
       });
@@ -347,6 +354,9 @@ describe('useAudioAlerts', () => {
 
     it('should not store audio context state in localStorage', () => {
       const { result } = renderHook(() => useAudioAlerts());
+
+      // Ensure mock is set
+      (window as any).AudioContext = mockAudioContext;
 
       act(() => {
         result.current.playAlert('duration');
@@ -388,4 +398,5 @@ describe('useAudioAlerts', () => {
       localStorage.setItem = originalSetItem;
     });
   });
+
 });

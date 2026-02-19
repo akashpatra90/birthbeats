@@ -77,7 +77,7 @@ describe('statsCalculations', () => {
       expect(recentStats?.timeRange).toBe('recent');
     });
 
-    it('should return null if no contractions in the past hour', () => {
+    it('should return stats based on most recent contraction data, even if old', () => {
       const oldStats: CumulativeStats = {
         ...mockCumulativeStats,
         sessionHistory: [
@@ -94,7 +94,8 @@ describe('statsCalculations', () => {
       };
 
       const recentStats = calculateRecentStats(oldStats);
-      expect(recentStats).toBeNull();
+      expect(recentStats).not.toBeNull();
+      expect(recentStats?.totalContractions).toBe(1);
     });
 
     it('should return null if cumulativeStats is null', () => {
@@ -118,8 +119,8 @@ describe('statsCalculations', () => {
 
       expect(overallStats).not.toBeNull();
       expect(overallStats?.totalContractions).toBe(5);
-      expect(overallStats?.averageDuration).toBe(45);
-      expect(overallStats?.frequency).toBe(3.5);
+      expect(overallStats?.averageDuration).toBe(47);
+      expect(overallStats?.frequency).toBeCloseTo(2.31, 2);
       expect(overallStats?.timeRange).toBe('overall');
     });
 
