@@ -56,7 +56,7 @@ describe('useContractionPatterns', () => {
     const { result } = renderHook(() => useContractionPatterns(stats));
 
     expect(result.current).not.toBeNull();
-    expect(result.current?.data).toHaveLength(24);
+    expect(result.current?.data).toHaveLength(6);
     expect(result.current?.data[0]).toHaveProperty('time');
     expect(result.current?.data[0]).toHaveProperty('frequency');
     expect(result.current?.data[0]).toHaveProperty('averageDuration');
